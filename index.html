@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CF Solved Problemset — Codeforces User Problem Explorer</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Top Codeforces-style Header -->
+  <header class="cf-header">
+    <div class="cf-container cf-header-inner">
+      <div class="cf-brand">
+        <div class="cf-bars" aria-hidden="true">
+          <span class="bar bar-yellow"></span>
+          <span class="bar bar-blue"></span>
+          <span class="bar bar-red"></span>
+        </div>
+        <div class="cf-brand-text">
+          <span class="cf-logo-main">CODE<span class="cf-logo-accent">FORCES</span></span>
+          <span class="cf-logo-sub">Solved Problemset Explorer</span>
+        </div>
+      </div>
+
+      <form id="handle-form" class="handle-form" autocomplete="off">
+        <label for="handle-input" class="sr-only">Target Codeforces Handle</label>
+        <input
+          type="text"
+          id="handle-input"
+          class="handle-input"
+          placeholder="Target CF handle (e.g. dominater069)"
+          required
+        />
+        <label for="my-handle-input" class="sr-only">Your Codeforces Handle (Optional)</label>
+        <input
+          type="text"
+          id="my-handle-input"
+          class="handle-input my-handle-input"
+          placeholder="Your CF handle (optional, e.g. tourist)"
+        />
+        <button type="submit" id="load-btn" class="btn btn-primary">
+          Load Solved
+        </button>
+        <button type="button" id="theme-toggle" class="btn btn-ghost" title="Toggle Light/Dark theme" aria-label="Toggle Light/Dark theme">
+          <span id="theme-icon">🌙</span>
+        </button>
+      </form>
+    </div>
+
+    <!-- Quick Handles & Nav Bar -->
+    <div class="cf-nav-strip">
+      <div class="cf-container cf-nav-inner">
+        <div class="quick-handles">
+          <span class="quick-label">Try handle:</span>
+          <button type="button" class="quick-chip" data-handle="dominater069">dominater069</button>
+          <button type="button" class="quick-chip" data-handle="tourist">tourist</button>
+          <button type="button" class="quick-chip" data-handle="Benq">Benq</button>
+          <button type="button" class="quick-chip" data-handle="jiangly">jiangly</button>
+        </div>
+        <div class="nav-actions">
+          <button type="button" id="demo-btn" class="btn-link">Load Demo Dataset</button>
+          <button type="button" id="export-csv-btn" class="btn-link" disabled>Export Filtered CSV</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="cf-container cf-main">
+    <!-- Status / Error / Demo Notice Banner -->
+    <div id="status-banner" class="status-banner hidden" role="status" aria-live="polite"></div>
+
+    <!-- User Profile Summary Card -->
+    <section id="user-banner" class="user-banner hidden" aria-label="User Profile Summary">
+      <div class="user-identity">
+        <div id="user-avatar-wrap" class="user-avatar-wrap">
+          <span id="user-avatar-fallback" class="user-avatar-fallback">CF</span>
+        </div>
+        <div>
+          <div class="user-handle-row">
+            <a id="user-profile-link" href="#" target="_blank" rel="noopener noreferrer" class="user-handle-display"></a>
+            <span id="user-rank-badge" class="rank-badge"></span>
+          </div>
+          <div id="user-rating-meta" class="user-rating-meta"></div>
+        </div>
+      </div>
+
+      <div class="user-kpis">
+        <div class="kpi-item">
+          <span class="kpi-value" id="kpi-total-solved">0</span>
+          <span class="kpi-label">Unique Solved</span>
+        </div>
+        <div class="kpi-item">
+          <span class="kpi-value" id="kpi-avg-accuracy">0%</span>
+          <span class="kpi-label">Overall Accuracy</span>
+        </div>
+        <div class="kpi-item">
+          <span class="kpi-value" id="kpi-first-try">0%</span>
+          <span class="kpi-label">1st-Try AC</span>
+        </div>
+        <div class="kpi-item">
+          <span class="kpi-value" id="kpi-avg-rating">—</span>
+          <span class="kpi-label">Avg Rating</span>
+        </div>
+        <div class="kpi-item hidden" id="kpi-my-overlap-wrap">
+          <span class="kpi-value kpi-green" id="kpi-my-overlap">0</span>
+          <span class="kpi-label" id="kpi-my-overlap-label">Solved by Me</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Two-Column Codeforces Problemset Grid -->
+    <div class="cf-layout">
+      <!-- LEFT COLUMN: Problems Table -->
+      <section class="cf-content-col" aria-label="Solved Problems Table">
+        <!-- Toolbar: Search + Sort + Per Page -->
+        <div class="table-toolbar">
+          <div class="toolbar-left">
+            <input
+              type="text"
+              id="search-input"
+              class="search-input"
+              placeholder="Search problem ID or name..."
+              aria-label="Search problem ID or name"
+            />
+            <span id="result-count" class="result-count">0 problems</span>
+          </div>
+
+          <div class="toolbar-right">
+            <label for="sort-select" class="toolbar-label">Sort:</label>
+            <select id="sort-select" class="cf-select">
+              <option value="solvedTime:asc">Solved Earlier (Oldest First)</option>
+              <option value="solvedTime:desc" selected>Solved Recently (Newest First)</option>
+              <option value="solvedCount:desc">Most Solved Count (Global)</option>
+              <option value="solvedCount:asc">Least Solved Count (Global)</option>
+              <option value="accuracy:desc">Highest Accuracy First</option>
+              <option value="accuracy:asc">Lowest Accuracy First</option>
+              <option value="rating:desc">Rating: Hardest First</option>
+              <option value="rating:asc">Rating: Easiest First</option>
+              <option value="attempts:desc">Most Attempts First</option>
+              <option value="attempts:asc">Fewest Attempts First</option>
+              <option value="problemId:desc">Problem ID: Newest Contest</option>
+              <option value="problemId:asc">Problem ID: Oldest Contest</option>
+            </select>
+
+            <label for="per-page-select" class="toolbar-label">Show:</label>
+            <select id="per-page-select" class="cf-select cf-select-sm">
+              <option value="50">50</option>
+              <option value="100" selected>100</option>
+              <option value="200">200</option>
+              <option value="99999">All</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Active Filter Pills -->
+        <div id="active-filters-bar" class="active-filters-bar hidden"></div>
+
+        <!-- Codeforces-Style Roundbox Table -->
+        <div class="cf-box table-box">
+          <div class="cf-box-header">
+            <span>Problems</span>
+            <span id="table-subtitle" class="table-subtitle"></span>
+          </div>
+
+          <div class="table-scroll">
+            <table class="cf-table">
+              <thead>
+                <tr>
+                  <th class="col-id sortable" data-sort="problemId" title="Sort by Problem ID">
+                    # <span class="sort-indicator"></span>
+                  </th>
+                  <th class="col-name">Name</th>
+                  <th class="col-rating sortable" data-sort="rating" title="Sort by Problem Rating">
+                    Rating <span class="sort-indicator"></span>
+                  </th>
+                  <th class="col-solved sortable" data-sort="solvedCount" title="Sort by Global Solved Count">
+                    Solved <span class="sort-indicator"></span>
+                  </th>
+                  <th class="col-acc sortable" data-sort="accuracy" title="Sort by User Accuracy">
+                    Accuracy <span class="sort-indicator"></span>
+                  </th>
+                  <th class="col-date sortable" data-sort="solvedTime" title="Sort by First Solved Date">
+                    Solved On <span class="sort-indicator"></span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody id="problems-tbody">
+                <tr>
+                  <td colspan="6" class="empty-cell">
+                    Loading problemset...
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Pagination -->
+        <nav id="pagination-bar" class="pagination-bar" aria-label="Problemset Pagination"></nav>
+      </section>
+
+      <!-- RIGHT SIDEBAR: Filter Problems, Settings, Filtered Stats -->
+      <aside class="cf-sidebar-col" aria-label="Problem Filters and Settings">
+        <!-- Filter Problems Card (CF style) -->
+        <div class="cf-box">
+          <div class="cf-box-header">→ Filter Problems</div>
+          <div class="cf-box-body">
+            <!-- Rating Range -->
+            <div class="filter-group">
+              <label class="filter-label">Difficulty (Rating Range):</label>
+              <div class="range-row">
+                <input
+                  type="number"
+                  id="min-rating"
+                  class="cf-input range-input"
+                  placeholder="Min (e.g. 800)"
+                  min="800"
+                  max="3500"
+                  step="100"
+                />
+                <span class="range-dash">—</span>
+                <input
+                  type="number"
+                  id="max-rating"
+                  class="cf-input range-input"
+                  placeholder="Max (e.g. 2000)"
+                  min="800"
+                  max="3500"
+                  step="100"
+                />
+              </div>
+              <div class="rating-presets">
+                <button type="button" class="preset-btn" data-min="800" data-max="1200">800–1200</button>
+                <button type="button" class="preset-btn" data-min="1300" data-max="1600">1300–1600</button>
+                <button type="button" class="preset-btn" data-min="1700" data-max="2000">1700–2000</button>
+                <button type="button" class="preset-btn" data-min="2100" data-max="3500">2100+</button>
+              </div>
+            </div>
+
+            <!-- Tag Selector -->
+            <div class="filter-group">
+              <label for="tag-select" class="filter-label">Add tag:</label>
+              <select id="tag-select" class="cf-select full-width">
+                <option value="">— Choose a tag —</option>
+              </select>
+
+              <!-- Selected Tags Chips -->
+              <div id="selected-tags-container" class="selected-tags-container"></div>
+            </div>
+
+            <!-- Combine Tags By AND / OR -->
+            <div class="filter-group">
+              <span class="filter-label">Combine tags by:</span>
+              <div class="logic-toggle" role="radiogroup" aria-label="Combine tags logic">
+                <label class="logic-option">
+                  <input type="radio" name="tag-logic" value="AND" checked />
+                  <span><strong>AND</strong> (must have all)</span>
+                </label>
+                <label class="logic-option">
+                  <input type="radio" name="tag-logic" value="OR" />
+                  <span><strong>OR</strong> (any selected)</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- My Solved Status Filter -->
+            <div class="filter-group" id="my-solved-filter-group">
+              <label for="my-solved-select" class="filter-label">My solved status:</label>
+              <select id="my-solved-select" class="cf-select full-width">
+                <option value="all" selected>Show all (highlight solved in green)</option>
+                <option value="unsolved">Hide problems solved by me</option>
+                <option value="solved">Only problems solved by me</option>
+              </select>
+            </div>
+
+            <!-- Apply / Reset -->
+            <div class="filter-actions">
+              <button type="button" id="apply-filters-btn" class="btn btn-cf-apply">Apply</button>
+              <button type="button" id="reset-filters-btn" class="btn btn-secondary">Reset</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Settings Card (CF style) -->
+        <div class="cf-box">
+          <div class="cf-box-header">→ Settings</div>
+          <div class="cf-box-body settings-list">
+            <label class="checkbox-row">
+              <input type="checkbox" id="setting-hide-my-solved" />
+              <span>Hide problems solved by me</span>
+            </label>
+            <label class="checkbox-row">
+              <input type="checkbox" id="setting-show-tags" checked />
+              <span>Show problem tags in table</span>
+            </label>
+            <label class="checkbox-row">
+              <input type="checkbox" id="setting-include-unrated" checked />
+              <span>Include unrated problems</span>
+            </label>
+            <label class="checkbox-row">
+              <input type="checkbox" id="setting-include-gym" checked />
+              <span>Include Gym problems</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Filtered Subset Analytics Card -->
+        <div class="cf-box">
+          <div class="cf-box-header">→ Filtered Breakdown</div>
+          <div class="cf-box-body">
+            <div class="mini-stats-grid">
+              <div class="mini-stat">
+                <span class="mini-stat-label">Matched</span>
+                <span class="mini-stat-val" id="stat-matched">0</span>
+              </div>
+              <div class="mini-stat">
+                <span class="mini-stat-label">Avg Rating</span>
+                <span class="mini-stat-val" id="stat-avg-rating">—</span>
+              </div>
+              <div class="mini-stat">
+                <span class="mini-stat-label">Avg Accuracy</span>
+                <span class="mini-stat-val" id="stat-avg-acc">—</span>
+              </div>
+              <div class="mini-stat">
+                <span class="mini-stat-label">1-Try AC</span>
+                <span class="mini-stat-val" id="stat-first-try">—</span>
+              </div>
+            </div>
+
+            <div class="dist-section">
+              <div class="dist-title">Rating Distribution (Filtered)</div>
+              <div id="rating-dist-bars" class="rating-dist-bars"></div>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="cf-footer">
+    <div class="cf-container">
+      Data fetched live from the official <a href="https://codeforces.com/apiHelp" target="_blank" rel="noopener noreferrer">Codeforces API</a>.
+      Accuracy per problem = (Accepted submissions / Total submissions by user on that problem).
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
